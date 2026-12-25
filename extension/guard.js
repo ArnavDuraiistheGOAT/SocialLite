@@ -3,9 +3,9 @@
     if (!enabled) return false;
     const path = url.pathname.toLowerCase();
     const host = url.hostname.toLowerCase();
-    if (enabled.instagram && (host === "instagram.com" || host.endsWith(".instagram.com")) && /^\\/(reel|reels)(\\/|$)/.test(path)) return true;
+    if (enabled.instagram && (host === "instagram.com" || host.endsWith(".instagram.com")) && /^\/(reel|reels)(\/|$)/.test(path)) return true;
     if (enabled.tiktok && (host === "tiktok.com" || host.endsWith(".tiktok.com"))) return true;
-    if (enabled.youtube && (host === "youtube.com" || host.endsWith(".youtube.com")) && /^\\/shorts(\\/|$)/.test(path)) return true;
+    if (enabled.youtube && (host === "youtube.com" || host.endsWith(".youtube.com")) && /^\/shorts(\/|$)/.test(path)) return true;
     return false;
   };
   let lastUrl = "";
