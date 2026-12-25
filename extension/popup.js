@@ -5,7 +5,7 @@ function remainingText(ms) { const seconds = Math.max(0, Math.ceil(ms / 1000)); 
 function render(next) {
   state = next;
   const active = state.activeUntil > Date.now();
-  for (const key of keys) { $(key).checked = !!state.enabled[key]; $(key).disabled = !active; }
+  for (const key of keys) { $(key).checked = !!state.enabled[key]; $(key).disabled = false; }
   $("minutes").disabled = active;
   $("start").hidden = active;
   $("stop").hidden = !active;
