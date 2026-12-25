@@ -1,7 +1,7 @@
 const SERVICES = {
-  instagram: { title: "Instagram Reels", filter: "||instagram.com/reel/" },
-  tiktok: { title: "TikTok", filter: "||tiktok.com/" },
-  youtube: { title: "YouTube Shorts", filter: "||youtube.com/shorts/" }
+  instagram: { title: "Instagram Reels", filters: ["||instagram.com/reel/", "||instagram.com/reels/"] },
+  tiktok: { title: "TikTok", filters: ["||tiktok.com/"] },
+  youtube: { title: "YouTube Shorts", filters: ["||youtube.com/shorts/"] }
 };
 const ALARM = "sociallite-focus-end";
 const DEFAULT_STATE = { enabled: { instagram: false, tiktok: false, youtube: false }, activeUntil: 0, durationMinutes: 25 };
@@ -15,7 +15,7 @@ async function applyRules(state) {
     let id = 1;
     for (const [key, service] of Object.entries(SERVICES)) {
       if (!state.enabled[key]) continue;
-      rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html?service=" + key } }, condition: { urlFilter: service.filter, resourceTypes: ["main_frame"] } });
+      for (const filter of service.filters) { rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html?service=" + key } }, condition: { urlFilter: filter, resourceTypes: ["main_frame"] } }); }
     }
   }
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [1, 2, 3, 4], addRules: rules });
@@ -66,7 +66,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ ok: true, ...state }); return;
     }
     if (message?.type === "sociallite:toggle") {
-      if (state.activeUntil <= Date.now()) throw new Error("Start a focus timer before changing blocking switches.");
       if (!Object.hasOwn(SERVICES, message.service)) throw new Error("Unknown service.");
       state.enabled[message.service] = !!message.enabled;
       await saveState(state);
