@@ -15,7 +15,7 @@ async function applyRules(state) {
     let id = 1;
     for (const [key, service] of Object.entries(SERVICES)) {
       if (!state.enabled[key]) continue;
-      for (const filter of service.filters) { rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html?service=" + key } }, condition: { urlFilter: filter, resourceTypes: ["main_frame"] } }); }
+      for (const filter of service.filters) { rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } }, condition: { urlFilter: filter, resourceTypes: ["main_frame"] } }); }
     }
   }
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [1, 2, 3, 4], addRules: rules });
