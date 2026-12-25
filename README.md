@@ -1,12 +1,11 @@
 # SocialLite
 
-The Chrome extension source is in [`extension/`](./extension/).
+A standalone Chrome extension for timed distraction blocking. See the extension folder for source and installation instructions.
 
 ## Install
+1. Download and extract the extension ZIP.
+2. Open chrome://extensions and enable Developer mode.
+3. Select Load unpacked and choose the extension folder.
+4. Turn on Instagram Reels, TikTok, and/or YouTube Shorts, choose a timer, and start your focus session.
 
-1. Download and extract this repository (or the extension ZIP).
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select the `extension` folder containing `manifest.json`.
-4. Open https://latentex.vercel.app/session.html and start a session with blocking rules configured.
-
-The extension blocks locally during an active Latent session and offers an optional, camera-guided movement break on a blocked redirect. The break can always be skipped.
+The timer automatically turns blocking off when it expires. SocialLite works on websites in Chrome, not inside native mobile apps.
