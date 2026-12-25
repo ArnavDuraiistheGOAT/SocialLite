@@ -1,11 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "SocialLite — Focus Extension",
-  "version": "1.0.0",
-  "description": "A calmer browsing experience with local blocking and optional camera-guided movement breaks during Latent study sessions.",
+  "name": "SocialLite",
+  "version": "2.0.0",
+  "description": "Choose which distracting feeds to block and set a focus timer.",
   "action": { "default_popup": "popup.html", "default_title": "SocialLite" },
-  "permissions": ["tabs", "alarms", "storage"],
-  "host_permissions": ["https://raw.githubusercontent.com/*", "https://cdn.jsdelivr.net/*", "https://storage.googleapis.com/*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["https://latentex.vercel.app/*", "http://localhost/*", "http://127.0.0.1/*"], "js": ["relay.js"], "run_at": "document_start" }]
+  "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "tabs"],
+  "host_permissions": ["https://*.instagram.com/*", "https://*.tiktok.com/*", "https://*.youtube.com/*"],
+  "background": { "service_worker": "background.js" }
 }
