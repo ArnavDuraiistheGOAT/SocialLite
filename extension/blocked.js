@@ -1,5 +1,4 @@
-const params = new URLSearchParams(location.search), rule = params.get("rule");
-document.getElementById("rule").textContent = rule ? `Blocked: ${rule}` : "Blocked by your study-session list";
-try { const original = new URL(params.get("u")); if (original.protocol === "http:" || original.protocol === "https:") { document.getElementById("orig").href = original.href; document.getElementById("orig-wrap").hidden = false; } } catch { /* no original URL */ }
-document.getElementById("break").addEventListener("click", () => { const url = new URL(chrome.runtime.getURL("exercise.html")); if (rule) url.searchParams.set("rule", rule); if (params.get("u")) url.searchParams.set("u", params.get("u")); if (params.get("return")) url.searchParams.set("return", params.get("return")); location.href = url.href; });
-document.getElementById("close").addEventListener("click", async () => { await chrome.runtime.sendMessage({ type: "sociallite:closeTab" }); });
+const names = { instagram: "Instagram Reels", tiktok: "TikTok", youtube: "YouTube Shorts" };
+const service = new URLSearchParams(location.search).get("service");
+document.getElementById("message").textContent = (names[service] || "This feed") + " is paused while your SocialLite focus timer is running. You can return when your session ends.";
+document.getElementById("close").addEventListener("click", () => chrome.runtime.sendMessage({ type: "sociallite:closeTab" }));
