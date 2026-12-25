@@ -18,7 +18,7 @@ async function applyRules(state) {
       rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html?service=" + key } }, condition: { urlFilter: service.filter, resourceTypes: ["main_frame"] } });
     }
   }
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [1, 2, 3], addRules: rules });
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [1, 2, 3, 4], addRules: rules });
 }
 async function saveState(state) {
   await chrome.storage.local.set({ focusState: state });
