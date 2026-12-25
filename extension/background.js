@@ -1,40 +1,89 @@
-importScripts("rules.js");
-const ports = new Set();
-const EXERCISE = chrome.runtime.getURL("exercise.html");
-const BLOCKED = chrome.runtime.getURL("blocked.html");
-let rules = [], paused = false, blockedCount = 0;
-let sessionUrl = "https://latentex.vercel.app/session.html";
-function isInternal(url) { return typeof url === "string" && (url.startsWith(chrome.runtime.getURL("")) || url.startsWith("chrome://") || url.startsWith("chrome-extension://")); }
-async function enforce(tab) {
-  if (paused || !rules.length || !tab?.id || !tab.url || isInternal(tab.url)) return;
-  const rule = rules.find((item) => matchesRule(item, tab.url));
-  if (!rule) return;
-  const dest = `${EXERCISE}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}&return=${encodeURIComponent(sessionUrl)}`;
-  try { blockedCount++; await chrome.tabs.update(tab.id, { url: dest }); } catch { /* tab may close */ }
+const SERVICES = {
+  instagram: { title: "Instagram Reels", filter: "||instagram.com/reel/" },
+  tiktok: { title: "TikTok", filter: "||tiktok.com/" },
+  youtube: { title: "YouTube Shorts", filter: "||youtube.com/shorts/" }
+};
+const ALARM = "sociallite-focus-end";
+const DEFAULT_STATE = { enabled: { instagram: false, tiktok: false, youtube: false }, activeUntil: 0, durationMinutes: 25 };
+async function getState() {
+  const data = await chrome.storage.local.get("focusState");
+  return { ...DEFAULT_STATE, ...(data.focusState || {}), enabled: { ...DEFAULT_STATE.enabled, ...(data.focusState?.enabled || {}) } };
 }
-async function sweep() { for (const tab of await chrome.tabs.query({})) await enforce(tab); }
-async function report() {
-  let blocked = false, rule = null;
-  try {
-    const win = await chrome.windows.getLastFocused({ populate: true });
-    const tab = win.focused && win.tabs.find((item) => item.active);
-    if (tab?.url?.startsWith(EXERCISE) || tab?.url?.startsWith(BLOCKED)) { blocked = true; rule = new URL(tab.url).searchParams.get("rule"); }
-  } catch { /* no focused window */ }
-  for (const port of ports) { try { port.postMessage({ blocked, rule }); } catch { /* disconnected */ } }
+async function applyRules(state) {
+  const rules = [];
+  if (state.activeUntil > Date.now()) {
+    let id = 1;
+    for (const [key, service] of Object.entries(SERVICES)) {
+      if (!state.enabled[key]) continue;
+      rules.push({ id: id++, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/blocked.html?service=" + key } }, condition: { urlFilter: service.filter, resourceTypes: ["main_frame"] } });
+    }
+  }
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [1, 2, 3], addRules: rules });
 }
-chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "latent") return;
-  ports.add(port);
-  try { sessionUrl = new URL(port.sender.url).href; } catch { /* default URL */ }
-  port.onMessage.addListener((message) => { if (message && Array.isArray(message.rules)) { rules = message.rules.map(parseRule).filter(Boolean).slice(0, 100); sweep().then(report); } });
-  port.onDisconnect.addListener(() => { ports.delete(port); if (!ports.size) { rules = []; paused = false; } });
-  report();
+async function saveState(state) {
+  await chrome.storage.local.set({ focusState: state });
+  await applyRules(state);
+}
+async function expireIfNeeded() {
+  const state = await getState();
+  if (state.activeUntil && state.activeUntil <= Date.now()) {
+    state.activeUntil = 0;
+    state.enabled = { instagram: false, tiktok: false, youtube: false };
+    await saveState(state);
+    await chrome.alarms.clear(ALARM);
+  }
+  return state;
+}
+chrome.runtime.onInstalled.addListener(async () => {
+  const state = await expireIfNeeded();
+  if (state.activeUntil > Date.now()) chrome.alarms.create(ALARM, { when: state.activeUntil });
+  await applyRules(state);
 });
-chrome.tabs.onUpdated.addListener((id, info, tab) => { if (info.url || info.status === "loading") enforce(tab).then(report); else report(); });
-chrome.tabs.onActivated.addListener(async ({ tabId }) => { try { await enforce(await chrome.tabs.get(tabId)); } catch { /* closed */ } report(); });
-chrome.windows.onFocusChanged.addListener(report);
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message?.type === "sociallite:closeTab") { if (sender.tab?.id) chrome.tabs.remove(sender.tab.id); reply({ ok: true }); return true; }
-  if (message?.type === "sociallite:getStatus") { reply({ connected: ports.size > 0, active: ports.size > 0 && rules.length > 0, paused, ruleCount: rules.length, blockedCount }); return true; }
-  if (message?.type === "sociallite:setPaused") { paused = !!message.paused; if (!paused) sweep().then(report); report(); reply({ ok: true, paused }); return true; }
+chrome.runtime.onStartup.addListener(async () => {
+  const state = await expireIfNeeded();
+  if (state.activeUntil > Date.now()) chrome.alarms.create(ALARM, { when: state.activeUntil });
+  await applyRules(state);
+});
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== ALARM) return;
+  const state = await getState();
+  state.activeUntil = 0;
+  state.enabled = { instagram: false, tiktok: false, youtube: false };
+  await saveState(state);
+});
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  (async () => {
+    const state = await expireIfNeeded();
+    if (message?.type === "sociallite:getState") { sendResponse({ ok: true, ...state, now: Date.now() }); return; }
+    if (message?.type === "sociallite:start") {
+      const minutes = Math.max(1, Math.min(240, Number(message.minutes) || 25));
+      if (!Object.values(state.enabled).some(Boolean)) throw new Error("Turn on at least one service first.");
+      state.durationMinutes = minutes;
+      state.activeUntil = Date.now() + minutes * 60000;
+      await saveState(state);
+      await chrome.alarms.clear(ALARM);
+      chrome.alarms.create(ALARM, { when: state.activeUntil });
+      sendResponse({ ok: true, ...state }); return;
+    }
+    if (message?.type === "sociallite:toggle") {
+      if (state.activeUntil <= Date.now()) throw new Error("Start a focus timer before changing blocking switches.");
+      if (!Object.hasOwn(SERVICES, message.service)) throw new Error("Unknown service.");
+      state.enabled[message.service] = !!message.enabled;
+      await saveState(state);
+      sendResponse({ ok: true, ...state }); return;
+    }
+    if (message?.type === "sociallite:stop") {
+      state.activeUntil = 0;
+      state.enabled = { instagram: false, tiktok: false, youtube: false };
+      await chrome.alarms.clear(ALARM);
+      await saveState(state);
+      sendResponse({ ok: true, ...state }); return;
+    }
+    if (message?.type === "sociallite:closeTab" && sender.tab?.id) {
+      await chrome.tabs.remove(sender.tab.id);
+      sendResponse({ ok: true }); return;
+    }
+    throw new Error("Unsupported request.");
+  })().catch(error => sendResponse({ ok: false, error: error.message }));
+  return true;
 });
