@@ -17,7 +17,7 @@ button{width:100%;padding:12px;border-radius:8px;border:1px solid #fff;backgroun
 .timer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}.timer strong{color:#fff;font:600 13px ui-monospace,monospace}
 .status{font-size:11px;color:var(--muted);min-height:17px;margin:10px 1px 0}.foot{font-size:10px;line-height:1.5;color:#777;margin:13px 2px 0}
 </style></head><body>
-<header><div class="brand"><span class="mark">S</span>SocialLite</div><div class="version">FOCUS MODE · 2.0</div></header>
+<header><div class="brand"><span class="mark">S</span>SocialLite</div><div class="version">FOCUS MODE · 2.1</div></header>
 <section class="intro"><div class="eyebrow">Make room for what matters</div><h1>Less scroll. More life.</h1><p class="sub">Choose what to block during your focus time.</p></section>
 <section class="card">
 <div class="service"><div><div class="name">Instagram Reels</div><div class="desc">Block Reels, keep the rest of Instagram</div></div><label class="switch"><input id="instagram" type="checkbox" aria-label="Block Instagram Reels"><span class="slider"></span></label></div>
@@ -25,7 +25,7 @@ button{width:100%;padding:12px;border-radius:8px;border:1px solid #fff;backgroun
 <div class="service"><div><div class="name">YouTube Shorts</div><div class="desc">Block Shorts, keep regular YouTube</div></div><label class="switch"><input id="youtube" type="checkbox" aria-label="Block YouTube Shorts"><span class="slider"></span></label></div>
 </section>
 <section class="card"><label class="duration" for="minutes">Focus duration</label>
-<select id="minutes"><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select>
+<div class="duration-row"><input id="minutes" type="number" min="1" max="240" step="1" value="25" aria-label="Focus duration in minutes"><span class="duration-unit">minutes</span><span id="duration-readable" class="duration-unit">· 25 min</span></div><div class="range-wrap"><input id="duration-range" type="range" min="1" max="240" step="1" value="25" aria-label="Adjust focus duration"><div class="range-labels"><span>1 min</span><span>4 hours</span></div></div>
 <button id="start">Start focus timer</button><button id="stop" class="secondary" hidden>End focus session</button>
 <div class="timer" style="margin-top:13px"><span id="state">Not blocking</span><strong id="remaining">--:--</strong></div></section>
 <p class="status" id="status" role="status" aria-live="polite"></p>
