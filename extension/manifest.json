@@ -1,7 +1,7 @@
 {
   "manifest_version":3,
   "name":"SocialLite",
-  "version":"3.2.0",
+  "version":"3.2.1",
   "description":"Keep the useful parts of social media. Remove distracting feeds and set focus timers.",
   "action":{"default_popup":"popup.html","default_title":"SocialLite"},
   "permissions":["storage","alarms","declarativeNetRequest","tabs"],
