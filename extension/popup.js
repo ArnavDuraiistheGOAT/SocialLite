@@ -1,43 +1,16 @@
-const $ = id => document.getElementById(id);
-const keys = ["instagram", "tiktok", "youtube"];
-let state = null, tick = null;
-function remainingText(ms) { const seconds = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0"); }
-function readableDuration(value) { const minutes = Number(value) || 1; const hours = Math.floor(minutes / 60); const remainder = minutes % 60; return hours ? (remainder ? hours + " hr " + remainder + " min" : hours + (hours === 1 ? " hour" : " hours")) : minutes + " min"; }
-function setDuration(value) {
-  const minutes = Math.max(1, Math.min(240, Math.round(Number(value) || 1)));
-  $("minutes").value = minutes;
-  $("duration-range").value = minutes;
-  $("duration-readable").textContent = "· " + readableDuration(minutes);
-}
-function render(next) {
-  state = next;
-  const active = state.activeUntil > Date.now();
-  for (const key of keys) { $(key).checked = !!state.enabled[key]; $(key).disabled = false; }
-  $("minutes").disabled = active;
-  $("duration-range").disabled = active;
-  $("start").hidden = active;
-  $("stop").hidden = !active;
-  $("state").textContent = active ? "Focus session active" : "Not blocking";
-  $("remaining").textContent = active ? remainingText(state.activeUntil - Date.now()) : "--:--";
-  if (tick) clearInterval(tick);
-  if (active) tick = setInterval(() => { const left = state.activeUntil - Date.now(); $("remaining").textContent = remainingText(left); if (left <= 0) refresh(); }, 1000);
-}
-async function request(message) { const response = await chrome.runtime.sendMessage(message); if (!response?.ok) throw new Error(response?.error || "Request failed"); return response; }
-async function refresh() { try { render(await request({ type: "sociallite:getState" })); } catch (error) { $("status").textContent = error.message; } }
-for (const key of keys) $(key).addEventListener("change", async () => {
-  try { render(await request({ type: "sociallite:toggle", service: key, enabled: $(key).checked })); $("status").textContent = ""; }
-  catch (error) { $("status").textContent = error.message; refresh(); }
-});
-$("minutes").addEventListener("input", () => setDuration($("minutes").value));
-$("minutes").addEventListener("change", () => setDuration($("minutes").value));
-$("duration-range").addEventListener("input", () => setDuration($("duration-range").value));
-$("start").addEventListener("click", async () => {
-  try { setDuration($("minutes").value); render(await request({ type: "sociallite:start", minutes: Number($("minutes").value) })); $("status").textContent = "Focus timer started. Selected feeds are blocked."; }
-  catch (error) { $("status").textContent = error.message; }
-});
-$("stop").addEventListener("click", async () => {
-  try { render(await request({ type: "sociallite:stop" })); $("status").textContent = "Focus session ended. Blocking is off."; }
-  catch (error) { $("status").textContent = error.message; }
-});
-setDuration(25);
-refresh();
+const $=id=>document.getElementById(id),keys=["instagramReels","instagramExplore","youtubeShorts","snapchatSpotlight","tiktokFeed","highestVideoQuality","blockWebsites"];let state=null,tick=null;
+function time(ms){const n=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+function duration(n){n=Number(n)||1;const h=Math.floor(n/60),r=n%60;return h?(r?h+" hr "+r+" min":h+(h===1?" hour":" hours")):n+" min";}
+function setDuration(v){const n=Math.max(1,Math.min(240,Math.round(Number(v)||1)));$("minutes").value=n;$("duration-range").value=n;$("duration-readable").textContent="· "+duration(n);}
+async function send(m){const r=await chrome.runtime.sendMessage(m);if(!r?.ok)throw Error(r?.error||"Request failed");return r;}
+function renderSites(){const w=$("site-list");w.replaceChildren();(state.blockedSites||[]).forEach(site=>{const chip=document.createElement("span");chip.className="site-chip";const name=document.createElement("span");name.textContent=site;const b=document.createElement("button");b.textContent="×";b.setAttribute("aria-label","Remove "+site);b.onclick=()=>send({type:"sociallite:removeSite",site}).then(render).catch(showError);chip.append(name,b);w.append(chip);});}
+function render(s){state=s;const active=s.activeUntil>Date.now();keys.forEach(k=>$(k).checked=!!s.enabled[k]);$("minutes").disabled=active;$("duration-range").disabled=active;$("start").hidden=active;$("stop").hidden=!active;$("state").textContent=active?"Focus session active":"Not blocking";$("remaining").textContent=active?time(s.activeUntil-Date.now()):"--:--";renderSites();if(tick)clearInterval(tick);if(active)tick=setInterval(()=>{const left=state.activeUntil-Date.now();$("remaining").textContent=time(left);if(left<=0)refresh();},1000);}
+function showError(e){$("status").textContent=e.message||String(e);}
+async function refresh(){try{render(await send({type:"sociallite:getState"}));}catch(e){showError(e);}}
+keys.forEach(k=>$(k).addEventListener("change",async()=>{try{render(await send({type:"sociallite:toggle",feature:k,enabled:$(k).checked}));$("status").textContent="";}catch(e){showError(e);refresh();}}));
+$("minutes").addEventListener("input",()=>setDuration($("minutes").value));$("minutes").addEventListener("change",()=>setDuration($("minutes").value));$("duration-range").addEventListener("input",()=>setDuration($("duration-range").value));
+$("add-site").onclick=async()=>{try{render(await send({type:"sociallite:addSite",site:$("site-input").value}));$("site-input").value="";$("status").textContent="Website added.";}catch(e){showError(e);}};
+$("site-input").addEventListener("keydown",e=>{if(e.key==="Enter")$("add-site").click();});
+$("start").onclick=async()=>{try{setDuration($("minutes").value);render(await send({type:"sociallite:start",minutes:Number($("minutes").value)}));$("status").textContent="Focus timer started.";}catch(e){showError(e);}};
+$("stop").onclick=async()=>{try{render(await send({type:"sociallite:stop"}));$("status").textContent="Focus session ended.";}catch(e){showError(e);}};
+setDuration(25);refresh();
