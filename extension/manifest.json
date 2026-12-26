@@ -1,11 +1,14 @@
 {
-  "manifest_version":3,"name":"SocialLite","version":"3.0.0",
+  "manifest_version":3,
+  "name":"SocialLite",
+  "version":"3.0.1",
   "description":"Keep the useful parts of social media. Remove distracting feeds and set focus timers.",
   "action":{"default_popup":"popup.html","default_title":"SocialLite"},
   "permissions":["storage","alarms","declarativeNetRequestWithHostAccess","tabs"],
   "host_permissions":["https://instagram.com/*","https://*.instagram.com/*","https://youtube.com/*","https://*.youtube.com/*","https://tiktok.com/*","https://*.tiktok.com/*","https://snapchat.com/*","https://*.snapchat.com/*"],
+  "optional_host_permissions":["http://*/*","https://*/*"],
   "background":{"service_worker":"background.js"},
-  "web_accessible_resources":[{"resources":["blocked.html"],"matches":["https://instagram.com/*","https://*.instagram.com/*","https://youtube.com/*","https://*.youtube.com/*","https://tiktok.com/*","https://*.tiktok.com/*","https://snapchat.com/*","https://*.snapchat.com/*"]}],
+  "web_accessible_resources":[{"resources":["blocked.html"],"matches":["http://*/*","https://*/*"]}],
   "content_scripts":[
     {"matches":["https://instagram.com/*","https://*.instagram.com/*"],"js":["guard.js","instagram.js"],"run_at":"document_start"},
     {"matches":["https://youtube.com/*","https://*.youtube.com/*"],"js":["guard.js","youtube.js"],"run_at":"document_start"},
