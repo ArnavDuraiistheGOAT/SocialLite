@@ -1,34 +1,47 @@
 (() => {
   const isBlockedRoute = (url, enabled) => {
-    if (!enabled) return false;
     const path = url.pathname.toLowerCase();
     const host = url.hostname.toLowerCase();
-    if (enabled.instagram && (host === "instagram.com" || host.endsWith(".instagram.com")) && /^\/(reel|reels)(\/|$)/.test(path)) return true;
+    const instagramHost = host === "instagram.com" || host.endsWith(".instagram.com");
+    const youtubeHost = host === "youtube.com" || host.endsWith(".youtube.com");
+    if (enabled.instagram && instagramHost && (path.includes("/reel/") || path.includes("/reels/") || path === "/reels")) return true;
     if (enabled.tiktok && (host === "tiktok.com" || host.endsWith(".tiktok.com"))) return true;
-    if (enabled.youtube && (host === "youtube.com" || host.endsWith(".youtube.com")) && /^\/shorts(\/|$)/.test(path)) return true;
+    if (enabled.youtube && youtubeHost && (path === "/shorts" || path.startsWith("/shorts/"))) return true;
     return false;
   };
-  let lastUrl = "";
+
+  let lastCheckedUrl = "";
   let checking = false;
+  let rerunRequested = false;
+
   async function checkRoute() {
-    if (checking || location.protocol === "chrome-extension:") return;
+    if (location.protocol === "chrome-extension:") return;
+    if (checking) {
+      rerunRequested = true;
+      return;
+    }
     const current = location.href;
-    if (current === lastUrl) return;
-    lastUrl = current;
+    if (current === lastCheckedUrl) return;
     checking = true;
     try {
       const data = await chrome.storage.local.get("focusState");
       const state = data.focusState;
-      if (!state || !state.activeUntil || state.activeUntil <= Date.now()) return;
-      if (isBlockedRoute(new URL(current), state.enabled || {})) {
+      if (state && state.activeUntil > Date.now() && isBlockedRoute(new URL(current), state.enabled || {})) {
         location.replace(chrome.runtime.getURL("blocked.html"));
+        return;
       }
+      lastCheckedUrl = current;
     } catch (_) {
-      // Leave the page unchanged if extension storage is unavailable.
+      lastCheckedUrl = current;
     } finally {
       checking = false;
+      if (rerunRequested || location.href !== lastCheckedUrl) {
+        rerunRequested = false;
+        setTimeout(checkRoute, 0);
+      }
     }
   }
+
   const originalPushState = history.pushState;
   history.pushState = function(...args) {
     const result = originalPushState.apply(this, args);
@@ -43,5 +56,7 @@
   };
   addEventListener("popstate", checkRoute);
   addEventListener("pageshow", checkRoute);
+  // Catch route changes made by app routers that bypass the wrapped history methods.
+  setInterval(checkRoute, 400);
   checkRoute();
 })();
