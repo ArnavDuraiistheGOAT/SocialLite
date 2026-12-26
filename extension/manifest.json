@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SocialLite",
-  "version": "2.4.0",
+  "version": "2.6.0",
   "description": "Choose which distracting feeds to block and set a focus timer.",
   "action": {
     "default_popup": "popup.html",
