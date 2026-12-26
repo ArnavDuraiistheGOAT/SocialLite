@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SocialLite",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Choose which distracting feeds to block and set a focus timer.",
   "action": {
     "default_popup": "popup.html",
@@ -11,7 +11,8 @@
     "storage",
     "alarms",
     "declarativeNetRequestWithHostAccess",
-    "tabs"
+    "tabs",
+    "webNavigation"
   ],
   "host_permissions": [
     "https://instagram.com/*",
@@ -26,7 +27,9 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["blocked.html"],
+      "resources": [
+        "blocked.html"
+      ],
       "matches": [
         "https://instagram.com/*",
         "https://*.instagram.com/*",
@@ -47,7 +50,9 @@
         "https://youtube.com/*",
         "https://*.youtube.com/*"
       ],
-      "js": ["guard.js"],
+      "js": [
+        "guard.js"
+      ],
       "run_at": "document_start"
     }
   ]
