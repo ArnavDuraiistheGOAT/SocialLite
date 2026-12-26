@@ -10,6 +10,7 @@ const DEFAULT_STATE = {
   activeUntil: 0,
   durationMinutes: 25
 };
+const redirectingTabs = new Set();
 
 async function getState() {
   const data = await chrome.storage.local.get("focusState");
@@ -60,7 +61,7 @@ async function applyRules(state) {
     }
   }
 
-  // Remove every previous dynamic rule so old versions cannot leave stale rules behind.
+  // This extension owns its dynamic rules; replace the complete set on every state change.
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existing.map(rule => rule.id),
@@ -68,22 +69,47 @@ async function applyRules(state) {
   });
 }
 
+async function redirectTabIfBlocked(tabId, rawUrl, state) {
+  if (!Number.isInteger(tabId) || redirectingTabs.has(tabId)) return;
+  if (state.activeUntil <= Date.now() || !isBlockedUrl(rawUrl, state)) return;
+
+  redirectingTabs.add(tabId);
+  try {
+    await chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html") });
+  } catch (_) {
+    // The tab may have closed or navigated before the redirect completed.
+  } finally {
+    redirectingTabs.delete(tabId);
+  }
+}
+
 async function enforceOpenTabs(state) {
   if (state.activeUntil <= Date.now()) return;
   const tabs = await chrome.tabs.query({});
-  const blockedPage = chrome.runtime.getURL("blocked.html");
-
-  await Promise.all(tabs.map(async tab => {
-    if (!tab.id || !tab.url || tab.url.startsWith("chrome-extension:")) return;
-    if (isBlockedUrl(tab.url, state)) {
-      try {
-        await chrome.tabs.update(tab.id, { url: blockedPage });
-      } catch (_) {
-        // A tab may close or navigate while enforcement is running.
-      }
-    }
-  }));
+  await Promise.all(tabs.map(tab => redirectTabIfBlocked(tab.id, tab.url || "", state)));
 }
+
+async function checkNavigation(tabId, url) {
+  if (!url || url.startsWith("chrome-extension:")) return;
+  try {
+    const state = await getState();
+    await redirectTabIfBlocked(tabId, url, state);
+  } catch (_) {
+    // Navigation checks are a fallback; the declarative rules remain the primary blocker.
+  }
+}
+
+// Backup enforcement covers regular navigations, already-open tabs, and SPA URL changes.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.url) checkNavigation(tabId, changeInfo.url);
+  else if (tab.status === "complete" && tab.url) checkNavigation(tabId, tab.url);
+});
+chrome.webNavigation.onCommitted.addListener(details => {
+  if (details.frameId === 0) checkNavigation(details.tabId, details.url);
+});
+chrome.webNavigation.onHistoryStateUpdated.addListener(details => {
+  if (details.frameId === 0) checkNavigation(details.tabId, details.url);
+});
 
 async function saveState(state) {
   await chrome.storage.local.set({ focusState: state });
@@ -102,19 +128,19 @@ async function expireIfNeeded() {
   return state;
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+async function restoreSession() {
   const state = await expireIfNeeded();
-  if (state.activeUntil > Date.now()) chrome.alarms.create(ALARM, { when: state.activeUntil });
+  if (state.activeUntil > Date.now()) {
+    chrome.alarms.create(ALARM, { when: state.activeUntil });
+  } else {
+    await chrome.alarms.clear(ALARM);
+  }
   await applyRules(state);
   await enforceOpenTabs(state);
-});
+}
 
-chrome.runtime.onStartup.addListener(async () => {
-  const state = await expireIfNeeded();
-  if (state.activeUntil > Date.now()) chrome.alarms.create(ALARM, { when: state.activeUntil });
-  await applyRules(state);
-  await enforceOpenTabs(state);
-});
+chrome.runtime.onInstalled.addListener(() => restoreSession());
+chrome.runtime.onStartup.addListener(() => restoreSession());
 
 chrome.alarms.onAlarm.addListener(async alarm => {
   if (alarm.name !== ALARM) return;
