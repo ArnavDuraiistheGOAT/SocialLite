@@ -1,25 +1,20 @@
 (() => {
   const isBlockedRoute = (url, enabled) => {
-    const path = url.pathname.toLowerCase();
     const host = url.hostname.toLowerCase();
+    const path = url.pathname.toLowerCase();
     const instagramHost = host === "instagram.com" || host.endsWith(".instagram.com");
     const youtubeHost = host === "youtube.com" || host.endsWith(".youtube.com");
-    if (enabled.instagram && instagramHost && (path.includes("/reel/") || path.includes("/reels/") || path === "/reels")) return true;
+    if (enabled.instagram && instagramHost) return true;
     if (enabled.tiktok && (host === "tiktok.com" || host.endsWith(".tiktok.com"))) return true;
     if (enabled.youtube && youtubeHost && (path === "/shorts" || path.startsWith("/shorts/"))) return true;
     return false;
   };
-
   let lastCheckedUrl = "";
   let checking = false;
   let rerunRequested = false;
-
   async function checkRoute() {
     if (location.protocol === "chrome-extension:") return;
-    if (checking) {
-      rerunRequested = true;
-      return;
-    }
+    if (checking) { rerunRequested = true; return; }
     const current = location.href;
     if (current === lastCheckedUrl) return;
     checking = true;
@@ -41,7 +36,6 @@
       }
     }
   }
-
   const originalPushState = history.pushState;
   history.pushState = function(...args) {
     const result = originalPushState.apply(this, args);
@@ -56,7 +50,6 @@
   };
   addEventListener("popstate", checkRoute);
   addEventListener("pageshow", checkRoute);
-  // Catch route changes made by app routers that bypass the wrapped history methods.
-  setInterval(checkRoute, 400);
+  setInterval(checkRoute, 300);
   checkRoute();
 })();
