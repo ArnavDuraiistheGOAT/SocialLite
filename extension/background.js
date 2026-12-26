@@ -1,7 +1,7 @@
 const SERVICES = {
   instagram: { title: "Instagram Reels", filters: ["||instagram.com/reel/", "||instagram.com/reels/"] },
   tiktok: { title: "TikTok", filters: ["||tiktok.com/"] },
-  youtube: { title: "YouTube Shorts", filters: ["||youtube.com/shorts/"] }
+  youtube: { title: "YouTube Shorts", filters: ["||youtube.com/shorts"] }
 };
 const ALARM = "sociallite-focus-end";
 const DEFAULT_STATE = { enabled: { instagram: false, tiktok: false, youtube: false }, activeUntil: 0, durationMinutes: 25 };
