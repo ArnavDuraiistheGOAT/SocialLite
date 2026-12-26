@@ -1,23 +1,25 @@
 # SocialLite Chrome extension
 
-Standalone website blocker. It does not connect to Latent or any other website.
+Standalone local-first Manifest V3 extension. It does not connect to Latent or a remote service.
 
-## What it blocks
-- Instagram Reels paths (regular Instagram pages remain available).
-- TikTok on the web.
-- YouTube Shorts paths (regular YouTube pages remain available).
+## Feed controls
+- Instagram Reels: hide navigation and block Reels routes.
+- Instagram Explore: hide navigation and block Explore routes.
+- YouTube Shorts: hide Shorts navigation/sections and block Shorts routes.
+- Snapchat Spotlight: hide Spotlight navigation.
+- TikTok: best-effort hiding of For You/recommended feed elements.
+- YouTube: best-effort preference for higher available player quality.
+
+## Focus controls
+- Add up to 50 custom website domains.
+- Set a focus duration from 1 to 240 minutes.
+- Selected restrictions run during the timer; ending or expiring resets all switches.
+- Preferences are stored locally in Chrome storage.
 
 ## Install
-1. Download and extract the extension ZIP.
-2. Open chrome://extensions and enable Developer mode.
-3. Click Load unpacked and select this extension folder (the folder containing manifest.json).
-4. Pin SocialLite from Chrome's extensions menu if desired.
+1. Open chrome://extensions and enable Developer mode.
+2. Choose Load unpacked and select the extension folder containing manifest.json.
+3. Pin SocialLite if desired.
 
-## Use
-1. Open the SocialLite popup.
-2. Switch ON the services you want blocked.
-3. Choose a focus duration and select Start focus timer.
-4. The selected sites/feeds are blocked until the timer expires. You can switch services on or off during the active timer, or end the session early.
-5. When the timer expires or is ended, all blocking switches turn OFF.
-
-This extension blocks websites in Chrome only. It cannot block content inside native iOS or Android apps. Settings and timer state are stored locally using Chrome storage. Matching main-frame URLs are redirected to the bundled blocked page using Chrome's Declarative Net Request API.
+## Limitations
+This affects websites in Chrome, not native mobile apps. Feed selectors are best-effort because platform interfaces change. Higher video quality is best-effort and only attempts YouTube's exposed player settings; adaptive playback may override it. Test each feature after installing.
