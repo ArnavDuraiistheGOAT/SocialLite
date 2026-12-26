@@ -1,59 +1,30 @@
 {
   "manifest_version": 3,
   "name": "SocialLite",
-  "version": "2.8.0",
+  "version": "2.7.0",
   "description": "Choose which distracting feeds to block and set a focus timer.",
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "SocialLite"
-  },
-  "permissions": [
-    "storage",
-    "alarms",
-    "declarativeNetRequestWithHostAccess",
-    "tabs",
-    "webNavigation"
-  ],
+  "action": { "default_popup": "popup.html", "default_title": "SocialLite" },
+  "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "tabs"],
   "host_permissions": [
-    "https://instagram.com/*",
-    "https://*.instagram.com/*",
-    "https://tiktok.com/*",
-    "https://*.tiktok.com/*",
-    "https://youtube.com/*",
-    "https://*.youtube.com/*"
+    "https://instagram.com/*", "https://*.instagram.com/*",
+    "https://tiktok.com/*", "https://*.tiktok.com/*",
+    "https://youtube.com/*", "https://*.youtube.com/*"
   ],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "blocked.html"
-      ],
-      "matches": [
-        "https://instagram.com/*",
-        "https://*.instagram.com/*",
-        "https://tiktok.com/*",
-        "https://*.tiktok.com/*",
-        "https://youtube.com/*",
-        "https://*.youtube.com/*"
-      ]
-    }
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://instagram.com/*",
-        "https://*.instagram.com/*",
-        "https://tiktok.com/*",
-        "https://*.tiktok.com/*",
-        "https://youtube.com/*",
-        "https://*.youtube.com/*"
-      ],
-      "js": [
-        "guard.js"
-      ],
-      "run_at": "document_start"
-    }
-  ]
+  "background": { "service_worker": "background.js" },
+  "web_accessible_resources": [{
+    "resources": ["blocked.html"],
+    "matches": [
+      "https://instagram.com/*", "https://*.instagram.com/*",
+      "https://tiktok.com/*", "https://*.tiktok.com/*",
+      "https://youtube.com/*", "https://*.youtube.com/*"
+    ]
+  }],
+  "content_scripts": [{
+    "matches": [
+      "https://instagram.com/*", "https://*.instagram.com/*",
+      "https://tiktok.com/*", "https://*.tiktok.com/*",
+      "https://youtube.com/*", "https://*.youtube.com/*"
+    ],
+    "js": ["guard.js"], "run_at": "document_start"
+  }]
 }
