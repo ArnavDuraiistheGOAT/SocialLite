@@ -1,5 +1,5 @@
 const SERVICES = {
-  instagram: { title: "Instagram Reels", filters: ["||instagram.com/reel/", "||instagram.com/reels/"] },
+  instagram: { title: "Instagram", filters: ["||instagram.com/"] },
   tiktok: { title: "TikTok", filters: ["||tiktok.com/"] },
   youtube: { title: "YouTube Shorts", filters: ["||youtube.com/shorts"] }
 };
